@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U形管加熱過程動畫：封閉空氣膨脹</title>
+  <style>
+    :root {
+      --bg: #f7f7f4;
+      --ink: #1f2933;
+      --glass: rgba(92, 142, 180, 0.22);
+      --glass-stroke: #56758c;
+      --hg: #8e8e8e;
+      --hg-dark: #555;
+      --air: #fff7cc;
+      --heat: #ffb347;
+      --accent: #2563eb;
+      --ok: #16a34a;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      width: min(1100px, 96vw);
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+      padding: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: #52616b;
+      font-size: 16px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .label {
+      font-size: 18px;
+      fill: var(--ink);
+    }
+
+    .small {
+      font-size: 14px;
+      fill: #4b5563;
+    }
+
+    .equation {
+      background: #f3f4f6;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .state {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .card {
+      border-radius: 18px;
+      background: #f8fafc;
+      padding: 14px;
+      min-height: 92px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .card b {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 15px;
+      color: #374151;
+    }
+
+    .big {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .note {
+      font-size: 15px;
+      line-height: 1.65;
+      color: #3f4a56;
+      margin-top: 14px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+    }
+
+    button.secondary {
+      background: #111827;
+      box-shadow: 0 8px 18px rgba(17, 24, 39, 0.18);
+    }
+
+    .progressBox {
+      margin-top: 14px;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #60a5fa, #f97316);
+      border-radius: 999px;
+    }
+
+    @media (max-width: 860px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <svg viewBox="0 0 620 620" aria-label="U形玻璃管內水銀與封閉空氣受熱動畫">
+        <defs>
+          <linearGradient id="hgGrad" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#b9b9b9" />
+            <stop offset="0.55" stop-color="#8a8a8a" />
+            <stop offset="1" stop-color="#5e5e5e" />
+          </linearGradient>
+          <pattern id="airPattern" width="16" height="16" patternUnits="userSpaceOnUse">
+            <rect width="16" height="16" fill="#fff7cc" />
+            <circle cx="4" cy="5" r="1.2" fill="#f5c542" opacity="0.55" />
+            <circle cx="12" cy="11" r="1.2" fill="#f5c542" opacity="0.55" />
+          </pattern>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#ef4444" />
+          </marker>
+          <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#2563eb" />
+          </marker>
+        </defs>
+
+        <!-- background scale -->
+        <line x1="70" y1="545" x2="560" y2="545" stroke="#9ca3af" stroke-width="2" />
+        <text x="74" y="570" class="small">底部基準線</text>
+
+        <!-- glass tube outer / inner path -->
+        <path d="M170 80 L170 545 L420 545 L420 150" fill="none" stroke="var(--glass-stroke)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" opacity="0.26" />
+        <path d="M170 80 L170 545 L420 545 L420 150" fill="none" stroke="#111827" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+        <line x1="403" y1="150" x2="500" y2="150" stroke="#111827" stroke-width="4" />
+        <text x="118" y="64" class="small">左端開口且足夠長</text>
+        <text x="442" y="136" class="small">右端封閉</text>
+
+        <!-- mercury dynamic shapes -->
+        <rect id="leftHg" x="153" y="445" width="34" height="100" fill="url(#hgGrad)" />
+        <rect id="bottomHg" x="170" y="511" width="250" height="34" fill="url(#hgGrad)" />
+        <rect id="rightHg" x="403" y="345" width="34" height="200" fill="url(#hgGrad)" />
+
+        <!-- air dynamic region -->
+        <rect id="air" x="403" y="245" width="34" height="100" fill="url(#airPattern)" stroke="#eab308" stroke-width="2" />
+        <text id="airText" x="443" y="300" class="label">封閉空氣</text>
+
+        <!-- moving level lines -->
+        <line id="leftLevel" x1="120" x2="205" y1="445" y2="445" stroke="#111827" stroke-width="3" />
+        <line id="rightLevel" x1="390" x2="475" y1="345" y2="345" stroke="#111827" stroke-width="3" />
+        <line id="equalGuide" x1="110" x2="500" y1="395" y2="395" stroke="#16a34a" stroke-width="3" stroke-dasharray="10 8" opacity="0" />
+        <text id="equalText" x="210" y="385" class="small" fill="#16a34a" opacity="0">最終：兩管水銀液面相平</text>
+
+        <!-- arrows for motion -->
+        <line id="leftArrow" x1="118" y1="430" x2="118" y2="395" stroke="#2563eb" stroke-width="4" marker-end="url(#arrowBlue)" opacity="0" />
+        <line id="rightArrow" x1="475" y1="360" x2="475" y2="395" stroke="#ef4444" stroke-width="4" marker-end="url(#arrow)" opacity="0" />
+        <text id="leftMove" x="48" y="420" class="small" opacity="0">左液面上升</text>
+        <text id="rightMove" x="484" y="382" class="small" opacity="0">右液面下降</text>
+
+        <!-- heat source -->
+        <g id="heat" opacity="0.25">
+          <path d="M230 590 C210 555 250 550 234 520 C270 545 256 568 285 590 Z" fill="#f97316" opacity="0.75" />
+          <path d="M310 590 C292 562 330 552 315 525 C350 552 342 573 365 590 Z" fill="#fb923c" opacity="0.75" />
+          <path d="M385 590 C370 565 405 555 390 532 C426 558 415 580 438 590 Z" fill="#facc15" opacity="0.8" />
+          <text x="240" y="610" class="small">環境升溫，玻璃管導熱，封閉氣體受熱</text>
+        </g>
+
+        <!-- dimension brackets dynamic labels -->
+        <line id="airDim" x1="525" x2="525" y1="245" y2="345" stroke="#111827" stroke-width="2" />
+        <line id="airTopTick" x1="500" x2="550" y1="245" y2="245" stroke="#111827" stroke-width="2" />
+        <line id="airBotTick" x1="500" x2="550" y1="345" y2="345" stroke="#111827" stroke-width="2" />
+        <text id="airLen" x="535" y="300" class="label">4 cm</text>
+
+        <line id="rightDim" x1="560" x2="560" y1="345" y2="545" stroke="#111827" stroke-width="2" />
+        <line id="rightTopTick" x1="535" x2="585" y1="345" y2="345" stroke="#111827" stroke-width="2" />
+        <line x1="535" x2="585" y1="545" y2="545" stroke="#111827" stroke-width="2" />
+        <text id="rightLen" x="570" y="450" class="label">8 cm</text>
+
+        <line id="leftDim" x1="95" x2="95" y1="445" y2="545" stroke="#111827" stroke-width="2" />
+        <line id="leftTopTick" x1="70" x2="120" y1="445" y2="445" stroke="#111827" stroke-width="2" />
+        <line x1="70" x2="120" y1="545" y2="545" stroke="#111827" stroke-width="2" />
+        <text id="leftLen" x="35" y="500" class="label">4 cm</text>
+
+        <!-- pressure labels -->
+        <text id="pAir" x="430" y="225" class="small">p₁ = 76 − 4 = 72 cmHg</text>
+        <text x="90" y="120" class="small">大氣壓 p₀ = 76 cmHg</text>
+      </svg>
+    </section>
+
+    <section class="panel">
+      <h1>加熱後，封閉空氣膨脹</h1>
+      <p class="subtitle">右管水銀面下降、左管水銀面上升，直到兩邊液面相平。</p>
+
+      <div class="state">
+        <div class="card">
+          <b>環境溫度</b>
+          <span id="temp" class="big">27 ℃</span>
+        </div>
+        <div class="card">
+          <b>封閉氣體壓強</b>
+          <span id="pressure" class="big">72 cmHg</span>
+        </div>
+        <div class="card">
+          <b>空氣柱長度</b>
+          <span id="airColumn" class="big">4.0 cm</span>
+        </div>
+        <div class="card">
+          <b>兩液面高度差</b>
+          <span id="diff" class="big">4.0 cm</span>
+        </div>
+      </div>
+
+      <div class="progressBox"><div id="bar"></div></div>
+
+      <div class="controls">
+        <button id="play">播放 / 暫停</button>
+        <button id="reset" class="secondary">重播</button>
+      </div>
+
+      <div class="equation">
+        初態：右液面比左液面高 4 cm，所以封閉空氣壓強<br>
+        <b>p₁ = p₀ − 4 = 72 cmHg</b>，空氣柱 <b>L₁ = 4 cm</b>。<br><br>
+        終態：兩液面相平，所以 <b>p₂ = p₀ = 76 cmHg</b>；水銀總長不變，左右各為 6 cm，故空氣柱 <b>L₂ = 6 cm</b>。<br><br>
+        等截面管中 V ∝ L：<br>
+        <b>p₁L₁ / T₁ = p₂L₂ / T₂</b><br>
+        <b>T₂ = 300 × 76 × 6 / (72 × 4) = 475 K = 202 ℃</b>
+      </div>
+
+      <p class="note">
+        關鍵物理圖像：加熱令封閉空氣趨向膨脹，推低右邊水銀；水銀總量不變，所以左邊水銀同時上升。終點不是「空氣壓變小」，而是因液面相平，封閉氣體壓強回到大氣壓。
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const cm = 25;                  // 圖中 1 cm 對應 25 px
+    const bottomY = 545;
+    const topSealY = 245;           // 右管封閉端內部頂端，固定
+    const leftHg = document.getElementById('leftHg');
+    const rightHg = document.getElementById('rightHg');
+    const air = document.getElementById('air');
+    const leftLevel = document.getElementById('leftLevel');
+    const rightLevel = document.getElementById('rightLevel');
+    const equalGuide = document.getElementById('equalGuide');
+    const equalText = document.getElementById('equalText');
+    const leftArrow = document.getElementById('leftArrow');
+    const rightArrow = document.getElementById('rightArrow');
+    const leftMove = document.getElementById('leftMove');
+    const rightMove = document.getElementById('rightMove');
+    const heat = document.getElementById('heat');
+    const airDim = document.getElementById('airDim');
+    const airBotTick = document.getElementById('airBotTick');
+    const airLen = document.getElementById('airLen');
+    const rightDim = document.getElementById('rightDim');
+    const rightTopTick = document.getElementById('rightTopTick');
+    const rightLen = document.getElementById('rightLen');
+    const leftDim = document.getElementById('leftDim');
+    const leftTopTick = document.getElementById('leftTopTick');
+    const leftLen = document.getElementById('leftLen');
+    const pAir = document.getElementById('pAir');
+    const bar = document.getElementById('bar');
+
+    const temp = document.getElementById('temp');
+    const pressure = document.getElementById('pressure');
+    const airColumn = document.getElementById('airColumn');
+    const diff = document.getElementById('diff');
+
+    const playBtn = document.getElementById('play');
+    const resetBtn = document.getElementById('reset');
+
+    let running = true;
+    let start = null;
+    let pausedAt = 0;
+    const duration = 8500;
+
+    function ease(t) {
+      return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    }
+
+    function setLineY(line, y) {
+      line.setAttribute('y1', y);
+      line.setAttribute('y2', y);
+    }
+
+    function setVerticalLine(line, y1, y2) {
+      line.setAttribute('y1', y1);
+      line.setAttribute('y2', y2);
+    }
+
+    function frame(now) {
+      if (!start) start = now - pausedAt;
+      const elapsed = now - start;
+      const raw = Math.min(elapsed / duration, 1);
+      const t = ease(raw);
+
+      // 初態：左 4 cm，右 8 cm，空氣 4 cm
+      // 終態：左 6 cm，右 6 cm，空氣 6 cm
+      const leftH = 4 + 2 * t;
+      const rightH = 8 - 2 * t;
+      const airH = 4 + 2 * t;
+      const levelDiff = rightH - leftH;
+      const p = 72 + 4 * t;                 // 終態液面相平，壓強到 76 cmHg
+      const TK = 300 * (p * airH) / (72 * 4);
+      const TC = TK - 273;
+
+      const leftTop = bottomY - leftH * cm;
+      const rightTop = bottomY - rightH * cm;
+      const airPx = airH * cm;
+
+      leftHg.setAttribute('y', leftTop);
+      leftHg.setAttribute('height', leftH * cm);
+      rightHg.setAttribute('y', rightTop);
+      rightHg.setAttribute('height', rightH * cm);
+      air.setAttribute('y', topSealY);
+      air.setAttribute('height', airPx);
+
+      setLineY(leftLevel, leftTop);
+      setLineY(rightLevel, rightTop);
+
+      setVerticalLine(airDim, topSealY, rightTop);
+      setLineY(airBotTick, rightTop);
+      airLen.setAttribute('y', (topSealY + rightTop) / 2 + 6);
+      airLen.textContent = airH.toFixed(1).replace('.0', '') + ' cm';
+
+      setVerticalLine(rightDim, rightTop, bottomY);
+      setLineY(rightTopTick, rightTop);
+      rightLen.setAttribute('y', (rightTop + bottomY) / 2 + 6);
+      rightLen.textContent = rightH.toFixed(1).replace('.0', '') + ' cm';
+
+      setVerticalLine(leftDim, leftTop, bottomY);
+      setLineY(leftTopTick, leftTop);
+      leftLen.setAttribute('y', (leftTop + bottomY) / 2 + 6);
+      leftLen.textContent = leftH.toFixed(1).replace('.0', '') + ' cm';
+
+      const motionOpacity = Math.min(1, raw * 4) * (raw < 0.98 ? 1 : 0.35);
+      leftArrow.setAttribute('opacity', motionOpacity);
+      rightArrow.setAttribute('opacity', motionOpacity);
+      leftMove.setAttribute('opacity', motionOpacity);
+      rightMove.setAttribute('opacity', motionOpacity);
+      heat.setAttribute('opacity', 0.25 + 0.75 * Math.sin(Math.PI * Math.min(raw * 1.1, 1)));
+
+      const finalOpacity = raw > 0.86 ? (raw - 0.86) / 0.14 : 0;
+      equalGuide.setAttribute('opacity', finalOpacity);
+      equalText.setAttribute('opacity', finalOpacity);
+
+      pAir.textContent = raw < 0.96 ? `p = ${p.toFixed(1)} cmHg` : '終態 p₂ = p₀ = 76 cmHg';
+      temp.textContent = `${TC.toFixed(0)} ℃`;
+      pressure.textContent = `${p.toFixed(1)} cmHg`;
+      airColumn.textContent = `${airH.toFixed(1)} cm`;
+      diff.textContent = `${levelDiff.toFixed(1)} cm`;
+      bar.style.width = `${raw * 100}%`;
+
+      if (running && raw < 1) requestAnimationFrame(frame);
+    }
+
+    playBtn.addEventListener('click', () => {
+      running = !running;
+      if (running) {
+        start = null;
+        requestAnimationFrame(frame);
+      } else {
+        pausedAt = performance.now() - start;
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      running = true;
+      start = null;
+      pausedAt = 0;
+      requestAnimationFrame(frame);
+    });
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
